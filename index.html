@@ -27,6 +27,11 @@
   --select: #0a7563;
   --warn: #c26a00;
   --warn-ink: #ffffff;
+  --code-k: #1f4fbf;
+  --code-f: #9a3d12;
+  --code-s: #147a3c;
+  --code-n: #a35c00;
+  --code-c: #6b7785;
   --shadow: 0 1px 2px rgba(16, 28, 36, .06), 0 6px 20px rgba(16, 28, 36, .10);
   --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace;
@@ -37,6 +42,7 @@
     --rule: #2b333a; --accent: #3fc4a9; --accent-ink: #062520; --accent-soft: #15362f; --danger: #ff8a80;
     --canvas: #12161a; --dot: #283037; --shape: #1b2126; --shape-ink: #dde4e9; --select: #3fc4a9;
     --warn: #f2a541; --warn-ink: #2a1800;
+    --code-k: #7fb4ff; --code-f: #f0a882; --code-s: #8fd6a0; --code-n: #f2c66d; --code-c: #7f8c98;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
     color-scheme: dark;
   }
@@ -46,6 +52,7 @@
   --rule: #2b333a; --accent: #3fc4a9; --accent-ink: #062520; --accent-soft: #15362f; --danger: #ff8a80;
   --canvas: #12161a; --dot: #283037; --shape: #1b2126; --shape-ink: #dde4e9; --select: #3fc4a9;
   --warn: #f2a541; --warn-ink: #2a1800;
+  --code-k: #7fb4ff; --code-f: #f0a882; --code-s: #8fd6a0; --code-n: #f2c66d; --code-c: #7f8c98;
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
   color-scheme: dark;
 }
@@ -169,30 +176,72 @@ select.compact { height: 32px; border: 1px solid var(--rule); border-radius: 6px
   background: var(--surface); border-left: 1px solid var(--rule); overflow-y: auto; min-width: 0;
   display: flex; flex-direction: column;
 }
-.panel-tabs {
-  position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-  padding: 8px 12px 0; padding-right: max(12px, env(safe-area-inset-right, 0px));
-  background: var(--surface); border-bottom: 1px solid var(--rule); flex: none;
-}
-.panel-tab {
-  border: 0; background: transparent; padding: 8px 6px 9px; cursor: pointer; font-size: 13px; font-weight: 500;
-  color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; justify-content: center; align-items: center; gap: 6px;
-}
-.panel-tab:hover { color: var(--ink); }
-.panel-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.panel-tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .panel-body {
   padding: 14px 16px 18px; padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 14px;
 }
-#panel-notes { flex: 1 1 auto; min-height: 0; gap: 8px; }
-#f-notes {
-  flex: 1 1 auto; min-height: 220px; width: 100%; box-sizing: border-box; resize: none;
-  border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; background: var(--surface);
-  font: 13.5px/1.55 var(--font-ui); color: var(--ink);
+
+/* ---------- area di lavoro sotto lo schema: note, schema logico, query SQL ---------- */
+.center { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.dock { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-top: 1px solid var(--rule); }
+.dock-resizer { position: absolute; left: 0; right: 0; top: -5px; height: 10px; cursor: ns-resize; z-index: 3; touch-action: none; }
+.dock-resizer::after { content: ""; position: absolute; left: 50%; top: 4px; width: 40px; height: 3px; margin-left: -20px; border-radius: 2px; background: var(--rule); }
+.dock-resizer:hover::after { background: var(--accent); }
+.dock.closed .dock-resizer { display: none; }
+.dock-head { display: flex; align-items: stretch; gap: 8px; min-height: 38px; padding-left: 8px; padding-right: 6px; border-bottom: 1px solid var(--rule); flex: none; }
+.dock.closed .dock-head { border-bottom: 0; }
+.dock-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.dock-tabs::-webkit-scrollbar { display: none; }
+.dock-tab {
+  border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 10px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
 }
-#f-notes:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.dock-tab:hover { color: var(--ink); }
+.dock:not(.closed) .dock-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.dock-tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dock-tools { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
+.dock-tools .btn { height: 28px; padding: 0 8px; font-size: 12.5px; }
+.dock-tools .btn.icon { width: 28px; padding: 0; }
+.dock-tools .btn.on { background: var(--accent-soft); border-color: var(--accent); }
+.dock.closed .dock-tools .ctx { display: none; }
+.dock-tools #dock-toggle svg { transition: transform .15s; }
+.dock.closed #dock-toggle svg { transform: rotate(180deg); }
+.dock-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.dock.closed .dock-body { display: none; }
+.dock-pane { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#f-notes {
+  flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none;
+  padding: 12px 16px; background: var(--surface); color: var(--ink); font: 13.5px/1.6 var(--font-ui);
+}
 #f-notes::placeholder { color: var(--muted); }
+/* schema logico: testo formattato, chiavi primarie sottolineate e chiavi esterne in corsivo */
+.rich {
+  flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 16px; outline: none;
+  font: 14.5px/1.9 var(--font-ui); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.rich:empty::before { content: attr(data-placeholder); color: var(--muted); white-space: pre-line; pointer-events: none; }
+.rich u { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.rich i { font-style: italic; }
+/* query SQL: area di testo trasparente sopra il testo colorato, con i numeri di riga */
+.code { flex: 1 1 auto; min-height: 0; display: flex; font: 13px/1.6 var(--font-mono); background: var(--surface); }
+.code-gutter {
+  flex: none; min-width: 2.2em; padding: 12px 8px 12px 10px; overflow: hidden; white-space: pre; text-align: right;
+  color: var(--muted); background: var(--surface-2); border-right: 1px solid var(--rule); user-select: none; font-variant-numeric: tabular-nums;
+}
+.code-area { position: relative; flex: 1 1 auto; min-width: 0; }
+.code-area pre, .code-area textarea {
+  position: absolute; inset: 0; margin: 0; padding: 12px 14px; border: 0; box-sizing: border-box;
+  font: inherit; letter-spacing: 0; tab-size: 2; white-space: pre; overflow: auto;
+}
+.code-area pre { pointer-events: none; color: var(--ink); overflow: hidden; }
+.code-area textarea { color: transparent; background: transparent; caret-color: var(--ink); resize: none; outline: none; }
+.code-area textarea::selection { background: var(--accent-soft); color: transparent; }
+.code-area textarea::placeholder { color: var(--muted); }
+.tk-k { color: var(--code-k); }
+.tk-f { color: var(--code-f); }
+.tk-s { color: var(--code-s); }
+.tk-n { color: var(--code-n); }
+.tk-c { color: var(--code-c); }
 .panel h2 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .panel h3 { margin: 0; font-size: 15px; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
 .panel p { margin: 0; color: var(--muted); font-size: 13px; }
@@ -229,7 +278,6 @@ kbd {
   border-bottom-width: 2px; background: var(--surface-2); white-space: nowrap; justify-self: start;
 }
 .stats { font: 500 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.panel p.warn-note { color: var(--ink); font-size: 12.5px; padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--warn); background: var(--surface-2); }
 .note { font-size: 12px; color: var(--muted); padding: 10px; border-radius: 6px; background: var(--surface-2); }
 
 .toast {
@@ -251,7 +299,8 @@ kbd {
   .tools { flex-basis: 100%; margin-left: 0; order: 3; }
   .topbar > .end-group { margin-left: 0; }
   .main, .main.panel-off { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .stage { grid-row: 1; grid-column: 1; }
+  .center { grid-row: 1; grid-column: 1; }
+  .dock-tab { padding: 0 8px; font-size: 12.5px; }
   .palette {
     grid-row: 2; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-top: 1px solid var(--rule);
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
@@ -263,8 +312,6 @@ kbd {
     border-top: 1px solid var(--rule); box-shadow: var(--shadow); border-radius: 12px 12px 0 0;
   }
   .panel-body { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
-  .panel-tabs { padding-left: max(12px, env(safe-area-inset-left, 0px)); border-radius: 12px 12px 0 0; }
-  #f-notes { min-height: 140px; }
   .panel.idle { display: none; }
   .group-label { display: none; }
   .title-input { width: 9em; }
@@ -358,24 +405,56 @@ kbd {
     </div>
   </aside>
 
-  <section class="stage" id="stage" aria-label="Foglio di lavoro">
-    <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
-      <g id="viewport"><g id="world"></g><g id="overlay"></g></g>
-    </svg>
-    <div class="hint" id="hint" hidden></div>
-  </section>
+  <div class="center">
+    <section class="stage" id="stage" aria-label="Foglio di lavoro">
+      <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+        <g id="viewport"><g id="world"></g><g id="overlay"></g></g>
+      </svg>
+      <div class="hint" id="hint" hidden></div>
+    </section>
 
-  <aside class="panel" id="panel" aria-label="Pannello laterale">
-    <div class="panel-tabs" role="tablist" aria-label="Contenuto del pannello">
-      <button class="panel-tab" id="tab-props" role="tab" type="button" aria-controls="panel-props" aria-selected="true">Proprietà</button>
-      <button class="panel-tab" id="tab-notes" role="tab" type="button" aria-controls="panel-notes" aria-selected="false" title="Note e ipotesi (N)">Note<span class="dot" id="notes-dot" hidden></span></button>
-    </div>
-    <div class="panel-body" id="panel-props" role="tabpanel" aria-labelledby="tab-props"></div>
-    <div class="panel-body" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
-      <label class="lbl" for="f-notes" style="font-size:12px;color:var(--muted);font-weight:500">Note e ipotesi aggiuntive</label>
-      <textarea id="f-notes" spellcheck="true" placeholder="Scrivi qui le ipotesi aggiuntive e le note sullo schema.&#10;&#10;Esempio: si suppone che ogni stanza appartenga a un solo albergo."></textarea>
-      <p>Le note si salvano con lo schema, nel file .ermes e nel PNG esportato.</p>
-    </div>
+    <section class="dock closed" id="dock" aria-label="Note, schema logico e query">
+      <div class="dock-resizer" id="dock-resizer" title="Trascina per cambiare l'altezza"></div>
+      <div class="dock-head">
+        <div class="dock-tabs" role="tablist" aria-label="Area di lavoro">
+          <button class="dock-tab" role="tab" type="button" data-dock="notes" aria-controls="dp-notes" aria-selected="true" title="Note e ipotesi (N)">Note e ipotesi<span class="dot" hidden></span></button>
+          <button class="dock-tab" role="tab" type="button" data-dock="schema" aria-controls="dp-schema" aria-selected="false" title="Schema logico (L)">Schema logico<span class="dot" hidden></span></button>
+          <button class="dock-tab" role="tab" type="button" data-dock="sql" aria-controls="dp-sql" aria-selected="false" title="Query SQL (Q)">Query SQL<span class="dot" hidden></span></button>
+        </div>
+        <div class="dock-tools">
+          <button class="btn icon ctx" id="rt-b" type="button" title="Grassetto (Ctrl+B)" aria-label="Grassetto" aria-pressed="false" hidden><b>G</b></button>
+          <button class="btn icon ctx" id="rt-i" type="button" title="Corsivo (Ctrl+I)" aria-label="Corsivo" aria-pressed="false" hidden><i style="font-family:Georgia,serif">C</i></button>
+          <button class="btn icon ctx" id="rt-u" type="button" title="Sottolineato (Ctrl+U)" aria-label="Sottolineato" aria-pressed="false" hidden><u>S</u></button>
+          <button class="btn ctx" id="dock-copy" type="button" title="Copia il testo di questa scheda">Copia</button>
+          <button class="btn icon" id="dock-toggle" type="button" aria-expanded="false" aria-controls="dock" title="Apri l'area di lavoro">
+            <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="dock-body">
+        <div class="dock-pane" id="dp-notes" role="tabpanel">
+          <textarea id="f-notes" spellcheck="true" aria-label="Note e ipotesi aggiuntive" placeholder="Scrivi qui le ipotesi aggiuntive e le note sullo schema.&#10;Esempio: si suppone che ogni stanza appartenga a un solo albergo."></textarea>
+        </div>
+        <div class="dock-pane" id="dp-schema" role="tabpanel" hidden>
+          <div class="rich" id="f-schema" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Schema logico" spellcheck="false"
+               data-placeholder="Scrivi qui lo schema logico, una tabella per riga.&#10;Per formattare seleziona il testo e usa G, C, S oppure Ctrl+B, Ctrl+I, Ctrl+U."></div>
+        </div>
+        <div class="dock-pane" id="dp-sql" role="tabpanel" hidden>
+          <div class="code">
+            <div class="code-gutter" id="sql-gutter" aria-hidden="true">1</div>
+            <div class="code-area">
+              <pre id="sql-hl" aria-hidden="true"></pre>
+              <textarea id="f-sql" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Query SQL"
+                        placeholder="-- Scrivi qui le query&#10;SELECT Nome, Cognome&#10;FROM Studente&#10;WHERE AnnoIscrizione = 2024;"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="panel" id="panel" aria-label="Proprietà">
+    <div class="panel-body" id="panel-props"></div>
   </aside>
 </div>
 
@@ -400,11 +479,9 @@ const $ = s => document.querySelector(s);
 const stage = $('#stage'), svg = $('#canvas'), viewportG = $('#viewport'), worldG = $('#world'), overlayG = $('#overlay');
 const panel = $('#panel'), hintEl = $('#hint');
 const propsEl = $('#panel-props'), notesEl = $('#f-notes');
-let panelTab = 'props';   // 'props' | 'notes'
 
-// warn: evidenzia le entità senza identificatore, solo a schermo (mai nelle immagini esportate)
-const SCREEN = { ink: 'var(--shape-ink)', fill: 'var(--shape)', bg: 'var(--canvas)', sel: 'var(--select)', hit: true, warn: 'var(--warn)', warnInk: 'var(--warn-ink)' };
-const PRINT  = { ink: '#141414', fill: '#ffffff', bg: '#ffffff', sel: '#141414', hit: false, warn: null };
+const SCREEN = { ink: 'var(--shape-ink)', fill: 'var(--shape)', bg: 'var(--canvas)', sel: 'var(--select)', hit: true };
+const PRINT  = { ink: '#141414', fill: '#ffffff', bg: '#ffffff', sel: '#141414', hit: false };
 
 let doc = emptyDoc();
 let view = { x: 0, y: 0, k: 1 };
@@ -420,7 +497,7 @@ let lastTap = null;       // per riconoscere il doppio clic anche se il disegno 
 const pointers = new Map();
 
 function emptyDoc() {
-  return { format: FORMAT, version: 1, title: 'Schema senza titolo', style: 'atzeni', notes: '', nodes: [], links: [] };
+  return { format: FORMAT, version: 1, title: 'Schema senza titolo', style: 'atzeni', notes: '', schemaR: '', sql: '', nodes: [], links: [] };
 }
 const uid = () => Math.random().toString(36).slice(2, 10);
 const f = v => Math.round(v * 10) / 10;
@@ -544,12 +621,6 @@ function clearKeys(entityId) {
     else if (l.kind === 'participation' && l.a === entityId && l.key) { l.key = false; n++; }
   }
   return n;
-}
-/* entità che ha bisogno di un identificatore e non ce l'ha */
-function lacksKey(n, keys) {
-  if (n.kind !== 'entity' || isChild(n.id)) return false;
-  const kg = keys[n.id];
-  return !kg || (!kg.attrs.length && !kg.parts.length);
 }
 function keySize(eid) { const kg = keyGroups()[eid]; return kg ? kg.attrs.length + kg.parts.length : 0; }
 
@@ -727,14 +798,8 @@ function drawNode(n, P, isSel, isFrom, isHover, keys = {}) {
     `<text x="${f(x)}" y="${f(y + size * 0.36)}" text-anchor="middle" style="font:${weight} ${size}px ${FONT};fill:${ink}">${esc(t)}</text>`;
   let g = `<g data-node="${n.id}">`;
   if (n.kind === 'entity') {
-    const warn = !!P.warn && lacksKey(n, keys);
-    g += `<rect x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${f(w)}" height="${h}" style="${warn ? `fill:${P.fill};stroke:${P.warn};stroke-width:2` : st}"/>`;
+    g += `<rect x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${f(w)}" height="${h}" style="${st}"/>`;
     g += label(n.name, 14, 600);
-    if (warn) {
-      const bx = x + w / 2, by = y - h / 2;
-      g += `<g><title>Entità senza identificatore</title><circle cx="${f(bx)}" cy="${f(by)}" r="8" style="fill:${P.warn};stroke:${P.bg};stroke-width:2"/>`
-        + `<text x="${f(bx)}" y="${f(by + 4)}" text-anchor="middle" style="font:700 11px ${FONT};fill:${P.warnInk}">!</text></g>`;
-    }
   } else if (n.kind === 'relationship') {
     const dia = (hw, hh) => `M${f(x)} ${f(y - hh)}L${f(x + hw)} ${f(y)}L${f(x)} ${f(y + hh)}L${f(x - hw)} ${f(y)}Z`;
     g += `<path d="${dia(w / 2, h / 2)}" style="${st};stroke-linejoin:round"/>`;
@@ -770,7 +835,7 @@ function render(withPanel = false) {
   $('#btn-redo').disabled = !redoStack.length;
   if (document.activeElement !== $('#doc-title')) $('#doc-title').value = doc.title;
   updatePalette();
-  syncNotes();
+  syncTexts();
   document.querySelectorAll('.tile[data-mode]').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
   stage.classList.toggle('connecting', !!mode || (drag && drag.type === 'link'));
   updateHint();
@@ -889,7 +954,7 @@ function pushUndo(before) {
   persist();
 }
 function mutate(fn, panelToo = true) {
-  commitNotes();
+  commitTexts();
   const before = snapshot();
   fn();
   if (snapshot() !== before) pushUndo(before);
@@ -900,13 +965,13 @@ function cleanSel() {
   if (modeFrom && !nodeById(modeFrom)) modeFrom = null;
 }
 function undo() {
-  commitNotes();
+  commitTexts();
   if (!undoStack.length) return;
   redoStack.push(snapshot()); doc = JSON.parse(undoStack.pop());
   cleanSel(); persist(); render(true);
 }
 function redo() {
-  commitNotes();
+  commitTexts();
   if (!redoStack.length) return;
   undoStack.push(snapshot()); doc = JSON.parse(redoStack.pop());
   cleanSel(); persist(); render(true);
@@ -1411,41 +1476,248 @@ function setMode(m) {
 function cardChips(current) {
   return `<div class="chips">${CARDS.map(c => `<button class="chip ${c === current ? 'on' : ''}" data-card="${c}" type="button">${c}</button>`).join('')}</div>`;
 }
-/* schede del pannello laterale: proprietà dell'elemento selezionato oppure note dello schema */
-function setPanelTab(tab, focus = false) {
-  panelTab = tab;
-  $('#tab-props').setAttribute('aria-selected', String(tab === 'props'));
-  $('#tab-notes').setAttribute('aria-selected', String(tab === 'notes'));
-  propsEl.hidden = tab !== 'props';
-  $('#panel-notes').hidden = tab !== 'notes';
-  try { localStorage.setItem('ermes:tab', tab); } catch (e) { /* non disponibile */ }
-  renderPanel();
-  if (focus && tab === 'notes') notesEl.focus();
+/* ================= area di lavoro: note, schema logico, query SQL ================= */
+const dockEl = $('#dock'), centerEl = $('.center');
+const schemaEl = $('#f-schema'), sqlEl = $('#f-sql'), sqlHl = $('#sql-hl'), sqlGutter = $('#sql-gutter');
+const DOCK_KEY = 'ermes:dock';
+let dockTab = 'notes', dockOpen = false, dockH = 0;
+
+function saveDockState() {
+  try { localStorage.setItem(DOCK_KEY, JSON.stringify({ tab: dockTab, open: dockOpen, h: dockH })); } catch (e) { /* non disponibile */ }
 }
-$('#tab-props').onclick = () => setPanelTab('props');
-$('#tab-notes').onclick = () => setPanelTab('notes', true);
-/* Le note entrano nello storico come un unico passo: si chiude quando si esce dal riquadro,
-   oppure prima di qualsiasi altra modifica o di Annulla, così una scrittura non si mescola con il resto. */
-let notesBefore = null;
-function commitNotes() {
-  if (notesBefore && snapshot() !== notesBefore) pushUndo(notesBefore);
-  notesBefore = null;
+function clampDockH(h) {
+  const total = centerEl.getBoundingClientRect().height || 600;
+  return Math.round(Math.max(120, Math.min(h, total - 140)));
 }
-notesEl.addEventListener('input', () => {
-  if (!notesBefore) notesBefore = snapshot();   // stato prima della prima battuta
-  doc.notes = notesEl.value; persist(); $('#notes-dot').hidden = !doc.notes.trim();
+function layoutDock() {
+  dockEl.classList.toggle('closed', !dockOpen);
+  dockEl.style.height = dockOpen ? clampDockH(dockH || centerEl.getBoundingClientRect().height * 0.4) + 'px' : '';
+  const tg = $('#dock-toggle');
+  tg.setAttribute('aria-expanded', String(dockOpen));
+  tg.title = dockOpen ? "Riduci l'area di lavoro" : "Apri l'area di lavoro";
+  document.querySelectorAll('.dock-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.dock === dockTab)));
+  ['notes', 'schema', 'sql'].forEach(k => { $('#dp-' + k).hidden = k !== dockTab; });
+  Object.keys(RICH_TOOLS).forEach(id => { $(id).hidden = dockTab !== 'schema'; });
+  if (dockTab === 'sql') renderSql();
+}
+function dockEditor(tab) { return { notes: notesEl, schema: schemaEl, sql: sqlEl }[tab]; }
+function openDock(tab, focus = false) {
+  if (tab) dockTab = tab;
+  dockOpen = true;
+  layoutDock(); saveDockState();
+  if (focus) dockEditor(dockTab).focus();
+}
+document.querySelectorAll('.dock-tab').forEach(t => t.addEventListener('click', () => {
+  // un clic sulla scheda già aperta riduce l'area, così lo schema torna a tutta altezza
+  if (dockOpen && dockTab === t.dataset.dock) { dockOpen = false; layoutDock(); saveDockState(); return; }
+  openDock(t.dataset.dock, true);
+}));
+$('#dock-toggle').onclick = () => { dockOpen = !dockOpen; layoutDock(); saveDockState(); };
+$('#dock-resizer').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const handle = e.currentTarget, startY = e.clientY, startH = dockEl.getBoundingClientRect().height;
+  try { handle.setPointerCapture(e.pointerId); } catch (err) { /* puntatore non più attivo */ }
+  const move = ev => { dockH = clampDockH(startH + (startY - ev.clientY)); dockEl.style.height = dockH + 'px'; };
+  const up = () => {
+    handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+    saveDockState();
+  };
+  handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
 });
-notesEl.addEventListener('blur', () => { commitNotes(); render(); });
-notesEl.addEventListener('keydown', e => { if (e.key === 'Escape') notesEl.blur(); });
-function syncNotes() {
-  if (document.activeElement !== notesEl && notesEl.value !== (doc.notes || '')) notesEl.value = doc.notes || '';
-  $('#notes-dot').hidden = !(doc.notes || '').trim();
+window.addEventListener('resize', () => { if (dockOpen) layoutDock(); });
+
+/* I testi entrano nello storico come un unico passo: si chiude quando si esce dal riquadro,
+   oppure prima di qualsiasi altra modifica o di Annulla, così una scrittura non si mescola con il resto. */
+let textBefore = null;
+function commitTexts() {
+  if (textBefore && snapshot() !== textBefore) pushUndo(textBefore);
+  textBefore = null;
+}
+function textInput(field, value) {
+  if (!textBefore) textBefore = snapshot();   // stato prima della prima battuta
+  doc[field] = value;
+  persist(); updateDockDots();
+}
+function updateDockDots() {
+  const has = { notes: !!(doc.notes || '').trim(), schema: !!richToText(doc.schemaR || '').trim(), sql: !!(doc.sql || '').trim() };
+  document.querySelectorAll('.dock-tab').forEach(t => { t.querySelector('.dot').hidden = !has[t.dataset.dock]; });
+}
+function insertAtCursor(el, text) {
+  // insertText mantiene l'annullamento del browser dentro il riquadro; se non ha effetto si inserisce a mano
+  const before = el.value;
+  let ok = false;
+  try { ok = document.execCommand('insertText', false, text); } catch (e) { ok = false; }
+  if (!ok || el.value === before) {
+    el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end');
+    el.dispatchEvent(new Event('input'));
+  }
+}
+[notesEl, schemaEl, sqlEl].forEach(el => {
+  el.addEventListener('blur', () => { commitTexts(); render(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') el.blur(); });
+});
+notesEl.addEventListener('input', () => textInput('notes', notesEl.value));
+
+/* --- schema logico: solo sottolineato (chiave primaria), corsivo (chiave esterna), grassetto e righe --- */
+try { document.execCommand('styleWithCSS', false, false); } catch (e) { /* non supportato */ }
+function sanitizeRich(html) {
+  const t = document.createElement('template');   // il contenuto di un template non esegue nulla
+  t.innerHTML = String(html || '');
+  const out = document.createElement('div');
+  const walk = (src, dst) => {
+    for (const n of src.childNodes) {
+      if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName, st = (n.getAttribute('style') || '').toLowerCase();
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEMPLATE') continue;
+      if (tag === 'BR') { dst.appendChild(document.createElement('br')); continue; }
+      if (tag === 'DIV' || tag === 'P') { const d = document.createElement('div'); walk(n, d); dst.appendChild(d); continue; }
+      const keep = (tag === 'U' || /underline/.test(st)) ? 'u'
+        : (tag === 'I' || tag === 'EM' || /italic/.test(st)) ? 'i'
+        : (tag === 'B' || tag === 'STRONG' || /font-weight:\s*(bold|[6-9]00)/.test(st)) ? 'b' : null;
+      if (keep) { const e = document.createElement(keep); walk(n, e); dst.appendChild(e); }
+      else walk(n, dst);
+    }
+  };
+  walk(t.content, out);
+  return out.innerHTML;
+}
+function richToText(html) {
+  const t = document.createElement('template');
+  t.innerHTML = String(html || '');
+  let s = '';
+  const walk = n => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) s += c.nodeValue;
+      else if (c.nodeName === 'BR') s += '\n';
+      else if (c.nodeName === 'DIV') { if (s && !s.endsWith('\n')) s += '\n'; walk(c); if (!s.endsWith('\n')) s += '\n'; }
+      else walk(c);
+    }
+  };
+  walk(t.content);
+  return s.replace(/\n+$/, '');
+}
+schemaEl.addEventListener('input', () => {
+  if (!schemaEl.textContent) schemaEl.innerHTML = '';   // vuoto davvero, così ricompare l'esempio
+  textInput('schemaR', sanitizeRich(schemaEl.innerHTML));
+  updateRichButtons();
+});
+schemaEl.addEventListener('paste', e => {
+  // si incolla solo testo: la formattazione la decidono i pulsanti
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, text);
+});
+function richCmd(cmd) {
+  schemaEl.focus();
+  document.execCommand(cmd, false, null);
+  textInput('schemaR', sanitizeRich(schemaEl.innerHTML));
+  updateRichButtons();
+}
+/* strumenti generici di formattazione, come in un normale editor: cosa sottolineare lo decide chi scrive */
+const RICH_TOOLS = { '#rt-b': 'bold', '#rt-i': 'italic', '#rt-u': 'underline' };
+for (const [id, cmd] of Object.entries(RICH_TOOLS)) {
+  $(id).addEventListener('mousedown', e => e.preventDefault());   // la selezione resta nel testo
+  $(id).addEventListener('click', () => richCmd(cmd));
+}
+function updateRichButtons() {
+  let inside = false;
+  try { const s = document.getSelection(); inside = !!(s && s.anchorNode && schemaEl.contains(s.anchorNode)); } catch (e) { /* non supportato */ }
+  for (const [id, cmd] of Object.entries(RICH_TOOLS)) {
+    let on = false;
+    try { on = inside && document.queryCommandState(cmd); } catch (e) { /* non supportato */ }
+    $(id).classList.toggle('on', on);
+    $(id).setAttribute('aria-pressed', String(on));
+  }
+}
+document.addEventListener('selectionchange', () => { if (dockTab === 'schema') updateRichButtons(); });
+
+/* --- query SQL: il testo colorato sta dietro a un'area di testo trasparente --- */
+const SQL_KW = new Set(('SELECT FROM WHERE AND OR NOT NULL IS IN LIKE BETWEEN AS DISTINCT ALL ANY SOME EXISTS JOIN INNER LEFT RIGHT FULL OUTER CROSS NATURAL ON USING '
+  + 'GROUP BY ORDER ASC DESC HAVING LIMIT OFFSET UNION INTERSECT EXCEPT INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE VIEW INDEX DATABASE SCHEMA DROP ALTER ADD MODIFY '
+  + 'RENAME TO COLUMN CONSTRAINT PRIMARY KEY FOREIGN REFERENCES UNIQUE CHECK DEFAULT CASCADE RESTRICT NO ACTION AUTO_INCREMENT AUTOINCREMENT CASE WHEN THEN ELSE END '
+  + 'TRUE FALSE INTEGER INT SMALLINT TINYINT BIGINT DECIMAL NUMERIC FLOAT REAL DOUBLE PRECISION CHAR VARCHAR TEXT DATE TIME DATETIME TIMESTAMP YEAR BOOLEAN BOOL ENUM '
+  + 'IF REPLACE WITH RECURSIVE GRANT REVOKE COMMIT ROLLBACK BEGIN TRANSACTION USE SHOW DESCRIBE').split(' '));
+const SQL_FN = new Set('COUNT SUM AVG MIN MAX UPPER LOWER LENGTH SUBSTR SUBSTRING TRIM ROUND ABS COALESCE IFNULL NULLIF CONCAT NOW CURDATE YEAR MONTH DAY CAST DATEDIFF'.split(' '));
+function highlightSql(src) {
+  const re = /(--[^\n]*|#[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^'\\]|\\.|'')*'?)|("(?:[^"]|"")*"?|`[^`]*`?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const tok = m[0];
+    if (m[1]) out += `<span class="tk-c">${esc(tok)}</span>`;
+    else if (m[2]) out += `<span class="tk-s">${esc(tok)}</span>`;
+    else if (m[3]) out += esc(tok);                                   // nomi tra virgolette doppie o apici inversi
+    else if (m[4]) out += `<span class="tk-n">${esc(tok)}</span>`;
+    else {
+      const up = tok.toUpperCase();
+      if (SQL_FN.has(up) && /^\s*\(/.test(src.slice(re.lastIndex))) out += `<span class="tk-f">${esc(tok)}</span>`;
+      else if (SQL_KW.has(up)) out += `<span class="tk-k">${esc(tok)}</span>`;
+      else out += esc(tok);
+    }
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+function renderSql() {
+  const v = sqlEl.value;
+  sqlHl.innerHTML = highlightSql(v) + '\n';
+  const lines = v.split('\n').length;
+  if (sqlGutter.dataset.lines !== String(lines)) {
+    sqlGutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+    sqlGutter.dataset.lines = String(lines);
+  }
+  syncSqlScroll();
+}
+function syncSqlScroll() {
+  sqlHl.scrollTop = sqlEl.scrollTop; sqlHl.scrollLeft = sqlEl.scrollLeft;
+  sqlGutter.scrollTop = sqlEl.scrollTop;
+}
+sqlEl.addEventListener('input', () => { renderSql(); textInput('sql', sqlEl.value); });
+sqlEl.addEventListener('scroll', syncSqlScroll);
+sqlEl.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); insertAtCursor(sqlEl, '  '); return; }
+  if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // a capo mantiene il rientro della riga corrente
+    const s = sqlEl.selectionStart, lineStart = sqlEl.value.lastIndexOf('\n', s - 1) + 1;
+    const indent = sqlEl.value.slice(lineStart, s).match(/^[ \t]*/)[0];
+    if (indent) { e.preventDefault(); insertAtCursor(sqlEl, '\n' + indent); }
+  }
+});
+
+/* --- copia: lo schema logico va negli appunti anche formattato, così le sottolineature restano in Word --- */
+$('#dock-copy').addEventListener('click', async () => {
+  let text, html = null;
+  if (dockTab === 'notes') text = doc.notes || '';
+  else if (dockTab === 'sql') text = doc.sql || '';
+  else { html = doc.schemaR || ''; text = richToText(html); }
+  if (!text.trim()) { toast("Non c'è ancora niente da copiare in questa scheda."); return; }
+  try {
+    if (html && window.ClipboardItem && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([`<div style="font-family:Calibri,Arial,sans-serif;line-height:1.6">${html}</div>`], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' })
+      })]);
+    } else await navigator.clipboard.writeText(text);
+    toast('Copiato negli appunti.');
+  } catch (e) {
+    toast('Non riesco a copiare: seleziona il testo e usa Ctrl+C.');
+  }
+});
+
+/* allinea i riquadri allo schema dopo Annulla, Apri, Nuovo (mai mentre ci stai scrivendo) */
+function syncTexts() {
+  const ae = document.activeElement;
+  if (ae !== notesEl && notesEl.value !== (doc.notes || '')) notesEl.value = doc.notes || '';
+  if (ae !== sqlEl && sqlEl.value !== (doc.sql || '')) { sqlEl.value = doc.sql || ''; renderSql(); }
+  if (ae !== schemaEl && schemaEl.innerHTML !== (doc.schemaR || '')) schemaEl.innerHTML = doc.schemaR || '';
+  updateDockDots();
 }
 
 function renderPanel() {
   const items = [...sel].map(id => nodeById(id) || linkById(id)).filter(Boolean);
   // su schermi stretti il pannello compare solo se c'è qualcosa da mostrare
-  panel.classList.toggle('idle', items.length === 0 && panelTab === 'props');
+  panel.classList.toggle('idle', items.length === 0);
   if (items.length === 0) { propsEl.innerHTML = helpPanel(); bindPanelCommon(); return; }
   if (items.length > 1) {
     propsEl.innerHTML = `<h2>Selezione</h2><h3>${items.length} elementi selezionati</h3>
@@ -1471,8 +1743,7 @@ function nodePanel(n) {
     const children = doc.links.filter(l => l.kind === 'isa' && l.b === n.id);
     if (children.length) h += coveragePanel(n, children.length);
     if (parent) h += `<p>Entità figlia di <strong>${esc(parent.name)}</strong>: ne eredita l'identificatore.</p>`;
-    else if (!ka && !kp) h += `<p class="warn-note">Manca l'identificatore. Premi <strong>Identificatore</strong> nella barra a sinistra, oppure seleziona con Ctrl gli attributi che lo formano.</p>`;
-    else h += `<p class="stats">${kp ? `Identificatore esterno (${ka} attribut${ka === 1 ? 'o' : 'i'} + ${kp} associazion${kp === 1 ? 'e' : 'i'})`
+    else if (ka || kp) h += `<p class="stats">${kp ? `Identificatore esterno (${ka} attribut${ka === 1 ? 'o' : 'i'} + ${kp} associazion${kp === 1 ? 'e' : 'i'})`
       : ka > 1 ? `Identificatore composto da ${ka} attributi` : 'Identificatore semplice'}</p>`;
   } else if (n.kind === 'relationship') {
     const parts = doc.links.filter(l => l.kind === 'participation' && l.b === n.id);
@@ -1539,6 +1810,8 @@ function helpPanel() {
       <kbd>Ctrl rotella</kbd><span>Zoom</span>
       <kbd>P</kbd><span>Mostra / nascondi pannello</span>
       <kbd>N</kbd><span>Note e ipotesi</span>
+      <kbd>L</kbd><span>Schema logico</span>
+      <kbd>Q</kbd><span>Query SQL</span>
     </div>
     <div class="divider"></div>
     <p class="note">Il lavoro resta in questo browser tra una visita e l'altra. Per conservarlo o spostarlo usa <strong>Salva</strong>: crei un file <code>.${EXT}</code> che riapri con <strong>Apri</strong>. Anche il <strong>PNG</strong> esportato contiene lo schema e si può riaprire, finché l'immagine non viene modificata o compressa.</p>`;
@@ -1707,10 +1980,14 @@ function normalize(o) {
     if (l.kind === 'attribute' && children.has(l.b) && byId[l.a]) byId[l.a].key = false;
     if (l.kind === 'participation' && children.has(l.a)) l.key = false;
   }
-  return { format: FORMAT, version: 1, title: String(o.title || 'Schema senza titolo'), style: 'atzeni', notes: typeof o.notes === 'string' ? o.notes : '', nodes, links };
+  return { format: FORMAT, version: 1, title: String(o.title || 'Schema senza titolo'), style: 'atzeni',
+    notes: typeof o.notes === 'string' ? o.notes : '',
+    schemaR: typeof o.schemaR === 'string' ? sanitizeRich(o.schemaR) : '',
+    sql: typeof o.sql === 'string' ? o.sql : '',
+    nodes, links };
 }
 function loadDoc(newDoc, message) {
-  commitNotes();
+  commitTexts();
   const before = snapshot();
   doc = newDoc; sel = new Set(); setModeSilently();
   pushUndo(before);
@@ -1854,7 +2131,7 @@ $('#btn-zoom-out').onclick = () => zoomBtn(1 / 1.2);
 
 /* ================= tastiera ================= */
 document.addEventListener('keydown', e => {
-  const typing = e.target.closest && e.target.closest('input, select, textarea');
+  const typing = e.target.closest && e.target.closest('input, select, textarea, [contenteditable="true"]');
   const ctrl = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
   if (ctrl && key === 's') { e.preventDefault(); saveFile(); return; }
   if (ctrl && key === 'o') { e.preventDefault(); $('#file-input').click(); return; }
@@ -1880,7 +2157,8 @@ document.addEventListener('keydown', e => {
   if (key === 'c') { setMode(mode === 'link' ? null : 'link'); return; }
   if (key === 'g') { setMode(mode === 'isa' ? null : 'isa'); return; }
   if (key === 'p') { setPanel(!panelOpen()); return; }
-  if (key === 'n') { e.preventDefault(); if (!panelOpen()) setPanel(true); setPanelTab('notes', true); return; }
+  const dockKeys = { n: 'notes', l: 'schema', q: 'sql' };
+  if (dockKeys[key]) { e.preventDefault(); openDock(dockKeys[key], true); return; }
   if (key === '+' || key === '=') { zoomBtn(1.2); return; }
   if (key === '-') { zoomBtn(1 / 1.2); return; }
 });
@@ -1894,7 +2172,11 @@ try {
 } catch (e) { restored = null; }
 doc = restored || emptyDoc();
 render(true);
-try { if (localStorage.getItem('ermes:tab') === 'notes') setPanelTab('notes'); } catch (e) { /* non disponibile */ }
+try {
+  const ds = JSON.parse(localStorage.getItem(DOCK_KEY) || 'null');
+  if (ds) { dockTab = ['notes', 'schema', 'sql'].includes(ds.tab) ? ds.tab : 'notes'; dockH = +ds.h || 0; dockOpen = !!ds.open; }
+} catch (e) { /* non disponibile */ }
+layoutDock();
 requestAnimationFrame(fitView);
 })();
 </script>

@@ -16,7 +16,15 @@ Editor minimale per disegnare schemi **Entità/Relazione** nel browser, con la n
   - esterni, per le entità deboli: includono la partecipazione `(1,1)` a un'associazione.
 - **Generalizzazioni** con linee ad angolo retto e copertura `(T,E)`, `(T,S)`, `(P,E)`, `(P,S)`. Le entità figlie ereditano l'identificatore del padre e non possono averne uno proprio.
 
-Le entità che non hanno ancora un identificatore sono evidenziate in arancione, ma solo sul foglio: l'evidenziazione non compare nelle immagini esportate.
+## Area di lavoro sotto lo schema
+
+Sotto il foglio c'è un'area con tre schede, sempre visibile insieme allo schema E/R. Si apre cliccando una scheda, si ridimensiona trascinandone il bordo superiore e si riduce con la freccia.
+
+- **Note e ipotesi** (tasto `N`): testo libero per le ipotesi aggiuntive.
+- **Schema logico** (tasto `L`): editor di testo con grassetto, corsivo e sottolineato (`Ctrl+B`, `Ctrl+I`, `Ctrl+U`). Come indicare chiavi primarie ed esterne lo decide chi scrive. **Copia** porta il testo negli appunti con la formattazione, per incollarlo in Word.
+- **Query SQL** (tasto `Q`): editor di codice con numeri di riga e colori per parole chiave, funzioni, testi, numeri e commenti. `Tab` inserisce due spazi e `Invio` mantiene il rientro.
+
+I tre testi si salvano insieme allo schema (file `.ermes`, PNG esportato e salvataggio automatico) e funzionano con Annulla/Ripeti. Non compaiono nelle immagini esportate.
 
 ## Come si usa
 
@@ -25,7 +33,6 @@ Le entità che non hanno ancora un identificatore sono evidenziate in arancione,
 - Con un'entità o un'associazione selezionata compaiono **Attributo** e **Identificatore**.
 - Seleziona con Ctrl più attributi della stessa entità, ed eventualmente il collegamento all'associazione, poi premi **Identificatore** per formare un identificatore composto o esterno.
 - Doppio clic su un elemento per rinominarlo; doppio clic sul foglio vuoto per creare un'entità.
-- Nella scheda **Note** del pannello di destra (tasto `N`) puoi scrivere le ipotesi aggiuntive e le note sullo schema: si salvano insieme allo schema.
 
 ### Mouse e tastiera
 
@@ -40,8 +47,8 @@ Le entità che non hanno ancora un identificatore sono evidenziate in arancione,
 | `Ctrl+Z` / `Ctrl+Y` | Annulla / Ripeti |
 | `Ctrl+D` | Duplica |
 | `Ctrl+S` / `Ctrl+O` | Salva / Apri |
-| `P` | Mostra o nasconde il pannello laterale |
-| `N` | Apre le note e ipotesi |
+| `P` | Mostra o nasconde il pannello delle proprietà |
+| `N` / `L` / `Q` | Apre Note e ipotesi / Schema logico / Query SQL |
 
 ## File
 
